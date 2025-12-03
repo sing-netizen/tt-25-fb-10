@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>乒乓球隊管理系統</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* CSS變數定義 - 用戶可自定義部分 */
+        :root {
+            /* 顏色主題 */
+            --primary-bg: #fffde7; /* 淺黃色背景 */
+            --text-color: #1b5e20; /* 深綠色文字 */
+            --header-bg: rgba(255, 253, 231, 0.95);
+            --footer-bg: rgba(255, 253, 231, 0.95);
+            
+            /* 分類顏色 */
+            --admin-color: #2196f3; /* 行政功能：藍色 */
+            --teaching-color: #f44336; /* 教學功能：紅色 */
+            --attendance-color: #ffeb3b; /* 出席相關：黃色 */
+            --other-color: #4caf50; /* 其他功能：綠色 */
+            --announcement-color: #ff9800; /* 公告：橙色 */
+            --contact-color: #9c27b0; /* 聯絡：紫色 */
+            
+            /* 佈局參數 */
+            --header-height: 100px;
+            --footer-height: 70px;
+            --grid-gap: 12px;
+            --button-min-height: 110px;
+            
+            /* 按鈕懸停效果 */
+            --button-hover-scale: 1.05;
+            --button-transition: all 0.3s ease;
+            
+            /* 陰影效果 */
+            --shadow-light: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-medium: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* 基礎樣式重置 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            line-height: 1.6;
+            overflow-x: hidden;
+            position: relative;
+            min-height: 100vh;
+            padding-bottom: var(--footer-height);
+        }
+        
+        /* 背景圖片 */
+        .background-image {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('https://images.unsplash.com/photo-1595435934247-5d33b7f92c70?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            opacity: 0.15;
+            z-index: -1;
+        }
+        
+        /* 頂部標題欄 */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: var(--header-height);
+            background-color: var(--header-bg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            box-shadow: var(--shadow-light);
+            z-index: 1000;
+            border-bottom: 2px solid var(--text-color);
+        }
+        
+        .logo-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .main-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-color);
+        }
+        
+        .subtitle {
+            font-size: 1rem;
+            color: var(--text-color);
+            opacity: 0.8;
+        }
+        
+        .language-switcher {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .lang-btn {
+            background-color: transparent;
+            border: 2px solid var(--text-color);
+            color: var(--text-color);
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--button-transition);
+        }
+        
+        .lang-btn:hover, .lang-btn.active {
+            background-color: var(--text-color);
+            color: var(--primary-bg);
+        }
+        
+        /* 內容區域 */
+        .content {
+            margin-top: var(--header-height);
+            padding: 20px;
+            min-height: calc(100vh - var(--header-height) - var(--footer-height));
+            transition: opacity 0.3s ease;
+        }
+        
+        .page {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .page.active {
+            display: block;
+            opacity: 1;
+        }
+        
+        /* 公告欄頁面 */
+        .announcement-container {
+            background-color: rgba(255, 255, 255, 0.85);
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: var(--shadow-medium);
+            border-left: 8px solid var(--announcement-color);
+            margin-bottom: 30px;
+        }
+        
+        .announcement-title {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            color: var(--announcement-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .announcement-content {
+            font-size: 1.2rem;
+            line-height: 1.8;
+            padding: 20px;
+            background-color: rgba(255, 248, 225, 0.7);
+            border-radius: 8px;
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* 行政支援頁面 */
+        .admin-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: var(--grid-gap);
+        }
+        
+        /* 教學支援頁面 */
+        .teaching-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: var(--grid-gap);
+        }
+        
+        /* 聯絡我們頁面 */
+        .contact-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: var(--grid-gap);
+        }
+        
+        /* 功能按鈕通用樣式 */
+        .function-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: var(--button-min-height);
+            border-radius: 12px;
+            padding: 20px;
+            text-decoration: none;
+            color: var(--text-color);
+            box-shadow: var(--shadow-light);
+            transition: var(--button-transition);
+            cursor: pointer;
+            text-align: center;
+        }
+        
+        .function-btn:hover {
+            transform: scale(var(--button-hover-scale));
+            box-shadow: var(--shadow-medium);
+        }
+        
+        .function-btn i {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+        
+        .function-btn .btn-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        
+        .function-btn .btn-desc {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+        
+        /* 分類顏色應用 */
+        .admin-btn {
+            background-color: var(--admin-color);
+            color: white;
+        }
+        
+        .teaching-btn {
+            background-color: var(--teaching-color);
+            color: white;
+        }
+        
+        .attendance-btn {
+            background-color: var(--attendance-color);
+            color: var(--text-color);
+        }
+        
+        .other-btn {
+            background-color: var(--other-color);
+            color: white;
+        }
+        
+        .announcement-btn {
+            background-color: var(--announcement-color);
+            color: white;
+        }
+        
+        .contact-btn {
+            background-color: var(--contact-color);
+            color: white;
+        }
+        
+        /* 聯絡卡片 */
+        .contact-card {
+            background-color: rgba(255, 255, 255, 0.85);
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: var(--shadow-medium);
+            border-left: 8px solid var(--contact-color);
+        }
+        
+        .contact-title {
+            font-size: 1.8rem;
+            margin-bottom: 25px;
+            color: var(--contact-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .contact-info {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .contact-item i {
+            font-size: 1.5rem;
+            color: var(--contact-color);
+            width: 30px;
+        }
+        
+        .contact-label {
+            font-weight: 600;
+            min-width: 100px;
+        }
+        
+        .contact-value {
+            font-size: 1.1rem;
+        }
+        
+        /* 底部導航欄 */
+        .footer-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: var(--footer-height);
+            background-color: var(--footer-bg);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            border-top: 2px solid var(--text-color);
+        }
+        
+        .nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            color: var(--text-color);
+            padding: 10px 5px;
+            cursor: pointer;
+            transition: var(--button-transition);
+            flex: 1;
+            height: 100%;
+            min-width: 60px;
+            opacity: 0.7;
+        }
+        
+        .nav-btn:hover, .nav-btn.active {
+            opacity: 1;
+            background-color: rgba(27, 94, 32, 0.1);
+        }
+        
+        .nav-btn.active {
+            border-top: 4px solid var(--text-color);
+        }
+        
+        .nav-btn i {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+        }
+        
+        .nav-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-align: center;
+            line-height: 1.2;
+        }
+        
+        /* 響應式設計 */
+        @media (max-width: 399px) {
+            :root {
+                --header-height: 90px;
+                --grid-gap: 8px;
+            }
+            
+            .header {
+                padding: 0 10px;
+            }
+            
+            .main-title {
+                font-size: 1.4rem;
+            }
+            
+            .subtitle {
+                font-size: 0.85rem;
+            }
+            
+            .lang-btn {
+                padding: 6px 12px;
+                font-size: 0.9rem;
+            }
+            
+            .content {
+                padding: 15px;
+            }
+            
+            .announcement-title, .contact-title {
+                font-size: 1.5rem;
+            }
+            
+            .function-btn .btn-title {
+                font-size: 1.2rem;
+            }
+            
+            .function-btn i {
+                font-size: 2rem;
+            }
+            
+            .nav-label {
+                font-size: 0.75rem;
+            }
+            
+            .nav-btn i {
+                font-size: 1.3rem;
+            }
+        }
+        
+        @media (min-width: 768px) {
+            .admin-grid, .teaching-grid, .contact-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .announcement-container, .contact-card {
+                padding: 40px;
+            }
+        }
+        
+        @media (min-width: 1024px) {
+            .admin-grid, .teaching-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .contact-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .content {
+                padding: 30px;
+            }
+        }
+        
+        /* 可訪問性增強 */
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+        
+        /* 高對比度模式 */
+        @media (prefers-contrast: high) {
+            :root {
+                --text-color: #000;
+                --primary-bg: #fff;
+            }
+            
+            .function-btn {
+                border: 2px solid currentColor;
+            }
+        }
+        
+        /* 頁面切換動畫 */
+        .page-transition {
+            animation: fadeIn 0.5s ease forwards;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        /* 頁面標題 */
+        .page-title {
+            font-size: 2rem;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .page-title i {
+            font-size: 2.5rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- 背景圖片 -->
+    <div class="background-image"></div>
+    
+    <!-- 頂部標題欄 -->
+    <header class="header">
+        <div class="logo-container">
+            <h1 class="main-title" id="main-title">乒乓球隊管理系統</h1>
+            <p class="subtitle" id="subtitle">高效管理，卓越表現</p>
+        </div>
+        
+        <div class="language-switcher">
+            <button class="lang-btn active" id="lang-zh">中文</button>
+            <button class="lang-btn" id="lang-en">English</button>
+        </div>
+    </header>
+    
+    <!-- 內容區域 -->
+    <main class="content">
+        <!-- 公告欄頁面 -->
+        <section id="page-announcement" class="page active">
+            <h2 class="page-title"><i class="fas fa-bullhorn"></i> <span id="announcement-page-title">公告欄</span></h2>
+            
+            <div class="announcement-container">
+                <h3 class="announcement-title"><i class="fas fa-newspaper"></i> <span id="latest-announcement">最新公告</span></h3>
+                <div class="announcement-content">
+                    <p id="announcement-text">暫無公告</p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 行政支援頁面 -->
+        <section id="page-admin" class="page">
+            <h2 class="page-title"><i class="fas fa-tools"></i> <span id="admin-page-title">行政支援</span></h2>
+            
+            <div class="admin-grid">
+                <!-- 用戶可自定義功能按鈕 -->
+                <a href="https://sites.google.com/view/table-tennis-team-admin" target="_blank" class="function-btn admin-btn">
+                    <i class="fas fa-bell"></i>
+                    <div class="btn-title" id="admin-btn-1">課堂提醒系統</div>
+                    <div class="btn-desc" id="admin-desc-1">設定和管理訓練課程提醒</div>
+                </a>
+                
+                <a href="#" class="function-btn admin-btn">
+                    <i class="fas fa-calendar-alt"></i>
+                    <div class="btn-title" id="admin-btn-2">訓練日程</div>
+                    <div class="btn-desc" id="admin-desc-2">查看和管理訓練時間表</div>
+                </a>
+                
+                <a href="#" class="function-btn admin-btn">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                    <div class="btn-title" id="admin-btn-3">費用管理</div>
+                    <div class="btn-desc" id="admin-desc-3">隊員費用收取與記錄</div>
+                </a>
+                
+                <a href="#" class="function-btn admin-btn">
+                    <i class="fas fa-tshirt"></i>
+                    <div class="btn-title" id="admin-btn-4">隊服管理</div>
+                    <div class="btn-desc" id="admin-desc-4">隊服尺寸與分發記錄</div>
+                </a>
+                
+                <a href="#" class="function-btn admin-btn">
+                    <i class="fas fa-medal"></i>
+                    <div class="btn-title" id="admin-btn-5">比賽記錄</div>
+                    <div class="btn-desc" id="admin-desc-5">比賽成績與統計資料</div>
+                </a>
+                
+                <a href="#" class="function-btn admin-btn">
+                    <i class="fas fa-users"></i>
+                    <div class="btn-title" id="admin-btn-6">隊員資料庫</div>
+                    <div class="btn-desc" id="admin-desc-6">隊員基本資料與聯絡方式</div>
+                </a>
+            </div>
+        </section>
+        
+        <!-- 教學支援頁面 -->
+        <section id="page-teaching" class="page">
+            <h2 class="page-title"><i class="fas fa-chalkboard-teacher"></i> <span id="teaching-page-title">教學支援</span></h2>
+            
+            <div class="teaching-grid">
+                <!-- 用戶可自定義功能按鈕 -->
+                <a href="https://tt25-fb09-10.netlify.app/" target="_blank" class="function-btn attendance-btn">
+                    <i class="fas fa-clipboard-check"></i>
+                    <div class="btn-title" id="teaching-btn-1">點名系統</div>
+                    <div class="btn-desc" id="teaching-desc-1">訓練課程點名與記錄</div>
+                </a>
+                
+                <a href="#" class="function-btn attendance-btn">
+                    <i class="fas fa-sign-in-alt"></i>
+                    <div class="btn-title" id="teaching-btn-2">簽到系統</div>
+                    <div class="btn-desc" id="teaching-desc-2">隊員訓練簽到管理</div>
+                </a>
+                
+                <a href="#" class="function-btn attendance-btn">
+                    <i class="fas fa-calendar-times"></i>
+                    <div class="btn-title" id="teaching-btn-3">請假系統</div>
+                    <div class="btn-desc" id="teaching-desc-3">隊員請假申請與審核</div>
+                </a>
+                
+                <a href="#" class="function-btn attendance-btn">
+                    <i class="fas fa-clock"></i>
+                    <div class="btn-title" id="teaching-btn-4">遲到通知系統</div>
+                    <div class="btn-desc" id="teaching-desc-4">遲到記錄與通知</div>
+                </a>
+                
+                <a href="#" class="function-btn teaching-btn">
+                    <i class="fas fa-video"></i>
+                    <div class="btn-title" id="teaching-btn-5">訓練影片庫</div>
+                    <div class="btn-desc" id="teaching-desc-5">技巧教學與比賽影片</div>
+                </a>
+                
+                <a href="#" class="function-btn teaching-btn">
+                    <i class="fas fa-chart-line"></i>
+                    <div class="btn-title" id="teaching-btn-6">進步追蹤</div>
+                    <div class="btn-desc" id="teaching-desc-6">隊員技能發展記錄</div>
+                </a>
+            </div>
+        </section>
+        
+        <!-- 聯絡我們頁面 -->
+        <section id="page-contact" class="page">
+            <h2 class="page-title"><i class="fas fa-address-card"></i> <span id="contact-page-title">聯絡我們</span></h2>
+            
+            <div class="contact-container">
+                <div class="contact-card">
+                    <h3 class="contact-title"><i class="fas fa-user-tie"></i> <span id="coach-info">教練資訊</span></h3>
+                    
+                    <div class="contact-info">
+                        <div class="contact-item">
+                            <i class="fas fa-user"></i>
+                            <div class="contact-label" id="coach-name-label">姓名：</div>
+                            <div class="contact-value" id="coach-name">張教練</div>
+                        </div>
+                        
+                        <div class="contact-item">
+                            <i class="fas fa-phone"></i>
+                            <div class="contact-label" id="phone-label">電話：</div>
+                            <div class="contact-value" id="phone">+886 912 345 678</div>
+                        </div>
+                        
+                        <div class="contact-item">
+                            <i class="fas fa-envelope"></i>
+                            <div class="contact-label" id="email-label">電子郵件：</div>
+                            <div class="contact-value" id="email">coach.zhang@tabletennis-team.com</div>
+                        </div>
+                        
+                        <div class="contact-item">
+                            <i class="fas fa-clock"></i>
+                            <div class="contact-label" id="office-hours-label">辦公時間：</div>
+                            <div class="contact-value" id="office-hours">週一至週五 14:00-20:00</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="contact-card">
+                    <h3 class="contact-title"><i class="fas fa-users"></i> <span id="team-contact">球隊聯絡</span></h3>
+                    
+                    <div class="contact-info">
+                        <div class="contact-item">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <div class="contact-label" id="location-label">訓練地點：</div>
+                            <div class="contact-value" id="location">市立體育館乒乓球區</div>
+                        </div>
+                        
+                        <div class="contact-item">
+                            <i class="fas fa-calendar"></i>
+                            <div class="contact-label" id="training-schedule-label">訓練時間：</div>
+                            <div class="contact-value" id="training-schedule">週二、週四 18:00-20:00<br>週六 10:00-12:00</div>
+                        </div>
+                        
+                        <div class="contact-item">
+                            <i class="fas fa-question-circle"></i>
+                            <div class="contact-label" id="emergency-label">緊急聯絡：</div>
+                            <div class="contact-value" id="emergency">+886 987 654 321</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    
+    <!-- 底部導航欄 -->
+    <nav class="footer-nav">
+        <button class="nav-btn active" data-page="announcement">
+            <i class="fas fa-bullhorn"></i>
+            <span class="nav-label" id="nav-announcement">公告</span>
+        </button>
+        
+        <button class="nav-btn" data-page="admin">
+            <i class="fas fa-tools"></i>
+            <span class="nav-label" id="nav-admin">行政支援</span>
+        </button>
+        
+        <button class="nav-btn" data-page="teaching">
+            <i class="fas fa-chalkboard-teacher"></i>
+            <span class="nav-label" id="nav-teaching">教學支援</span>
+        </button>
+        
+        <button class="nav-btn" data-page="contact">
+            <i class="fas fa-address-card"></i>
+            <span class="nav-label" id="nav-contact">聯絡我們</span>
+        </button>
+    </nav>
+    
+    <script>
+        // 語言翻譯對象 - 用戶可自定義翻譯內容
+        const translations = {
+            'zh': {
+                // 標題和副標題
+                'main-title': '乒乓球隊管理系統',
+                'subtitle': '高效管理，卓越表現',
+                
+                // 頁面標題
+                'announcement-page-title': '公告欄',
+                'admin-page-title': '行政支援',
+                'teaching-page-title': '教學支援',
+                'contact-page-title': '聯絡我們',
+                
+                // 公告頁面
+                'latest-announcement': '最新公告',
+                'announcement-text': '暫無公告',
+                
+                // 行政支援按鈕
+                'admin-btn-1': '課堂提醒系統',
+                'admin-desc-1': '設定和管理訓練課程提醒',
+                'admin-btn-2': '訓練日程',
+                'admin-desc-2': '查看和管理訓練時間表',
+                'admin-btn-3': '費用管理',
+                'admin-desc-3': '隊員費用收取與記錄',
+                'admin-btn-4': '隊服管理',
+                'admin-desc-4': '隊服尺寸與分發記錄',
+                'admin-btn-5': '比賽記錄',
+                'admin-desc-5': '比賽成績與統計資料',
+                'admin-btn-6': '隊員資料庫',
+                'admin-desc-6': '隊員基本資料與聯絡方式',
+                
+                // 教學支援按鈕
+                'teaching-btn-1': '點名系統',
+                'teaching-desc-1': '訓練課程點名與記錄',
+                'teaching-btn-2': '簽到系統',
+                'teaching-desc-2': '隊員訓練簽到管理',
+                'teaching-btn-3': '請假系統',
+                'teaching-desc-3': '隊員請假申請與審核',
+                'teaching-btn-4': '遲到通知系統',
+                'teaching-desc-4': '遲到記錄與通知',
+                'teaching-btn-5': '訓練影片庫',
+                'teaching-desc-5': '技巧教學與比賽影片',
+                'teaching-btn-6': '進步追蹤',
+                'teaching-desc-6': '隊員技能發展記錄',
+                
+                // 聯絡頁面
+                'coach-info': '教練資訊',
+                'coach-name-label': '姓名：',
+                'coach-name': '張教練',
+                'phone-label': '電話：',
+                'phone': '+886 912 345 678',
+                'email-label': '電子郵件：',
+                'email': 'coach.zhang@tabletennis-team.com',
+                'office-hours-label': '辦公時間：',
+                'office-hours': '週一至週五 14:00-20:00',
+                'team-contact': '球隊聯絡',
+                'location-label': '訓練地點：',
+                'location': '市立體育館乒乓球區',
+                'training-schedule-label': '訓練時間：',
+                'training-schedule': '週二、週四 18:00-20:00<br>週六 10:00-12:00',
+                'emergency-label': '緊急聯絡：',
+                'emergency': '+886 987 654 321',
+                
+                // 導航欄
+                'nav-announcement': '公告',
+                'nav-admin': '行政支援',
+                'nav-teaching': '教學支援',
+                'nav-contact': '聯絡我們'
+            },
+            'en': {
+                // 標題和副標題
+                'main-title': 'Table Tennis Team Management System',
+                'subtitle': 'Efficient Management, Excellent Performance',
+                
+                // 頁面標題
+                'announcement-page-title': 'Announcements',
+                'admin-page-title': 'Administrative Support',
+                'teaching-page-title': 'Teaching Support',
+                'contact-page-title': 'Contact Us',
+                
+                // 公告頁面
+                'latest-announcement': 'Latest Announcement',
+                'announcement-text': 'No announcements at the moment',
+                
+                // 行政支援按鈕
+                'admin-btn-1': 'Class Reminder System',
+                'admin-desc-1': 'Set up and manage training reminders',
+                'admin-btn-2': 'Training Schedule',
+                'admin-desc-2': 'View and manage training timetable',
+                'admin-btn-3': 'Fee Management',
+                'admin-desc-3': 'Member fee collection and records',
+                'admin-btn-4': 'Team Uniform Management',
+                'admin-desc-4': 'Uniform sizes and distribution records',
+                'admin-btn-5': 'Competition Records',
+                'admin-desc-5': 'Match results and statistics',
+                'admin-btn-6': 'Member Database',
+                'admin-desc-6': 'Basic member information and contacts',
+                
+                // 教學支援按鈕
+                'teaching-btn-1': 'Roll Call System',
+                'teaching-desc-1': 'Training session attendance recording',
+                'teaching-btn-2': 'Check-in System',
+                'teaching-desc-2': 'Member training check-in management',
+                'teaching-btn-3': 'Leave Application System',
+                'teaching-desc-3': 'Member leave requests and approval',
+                'teaching-btn-4': 'Late Notice System',
+                'teaching-desc-4': 'Late arrival records and notifications',
+                'teaching-btn-5': 'Training Video Library',
+                'teaching-desc-5': 'Skill tutorials and match videos',
+                'teaching-btn-6': 'Progress Tracking',
+                'teaching-desc-6': 'Member skill development records',
+                
+                // 聯絡頁面
+                'coach-info': 'Coach Information',
+                'coach-name-label': 'Name:',
+                'coach-name': 'Coach Zhang',
+                'phone-label': 'Phone:',
+                'phone': '+886 912 345 678',
+                'email-label': 'Email:',
+                'email': 'coach.zhang@tabletennis-team.com',
+                'office-hours-label': 'Office Hours:',
+                'office-hours': 'Mon-Fri 14:00-20:00',
+                'team-contact': 'Team Contact',
+                'location-label': 'Training Location:',
+                'location': 'City Sports Hall Table Tennis Area',
+                'training-schedule-label': 'Training Schedule:',
+                'training-schedule': 'Tue, Thu 18:00-20:00<br>Sat 10:00-12:00',
+                'emergency-label': 'Emergency Contact:',
+                'emergency': '+886 987 654 321',
+                
+                // 導航欄
+                'nav-announcement': 'Announcements',
+                'nav-admin': 'Admin Support',
+                'nav-teaching': 'Teaching Support',
+                'nav-contact': 'Contact'
+            }
+        };
+
+        // 系統狀態
+        let currentLanguage = 'zh';
+        let currentPage = 'announcement';
+        
+        // DOM元素
+        const langZhBtn = document.getElementById('lang-zh');
+        const langEnBtn = document.getElementById('lang-en');
+        const navButtons = document.querySelectorAll('.nav-btn');
+        const pages = document.querySelectorAll('.page');
+        
+        // 初始化：檢測瀏覽器語言偏好
+        function initLanguage() {
+            const savedLanguage = localStorage.getItem('table-tennis-language');
+            const browserLanguage = navigator.language.toLowerCase();
+            
+            if (savedLanguage) {
+                currentLanguage = savedLanguage;
+            } else if (browserLanguage.includes('zh')) {
+                currentLanguage = 'zh';
+            } else {
+                currentLanguage = 'en';
+            }
+            
+            updateLanguageButtons();
+            applyLanguage();
+        }
+        
+        // 更新語言按鈕狀態
+        function updateLanguageButtons() {
+            langZhBtn.classList.toggle('active', currentLanguage === 'zh');
+            langEnBtn.classList.toggle('active', currentLanguage === 'en');
+        }
+        
+        // 應用當前語言到所有文本
+        function applyLanguage() {
+            const elements = document.querySelectorAll('[id]');
+            
+            elements.forEach(element => {
+                const id = element.id;
+                if (translations[currentLanguage][id]) {
+                    if (id === 'training-schedule' || id === 'announcement-text') {
+                        element.innerHTML = translations[currentLanguage][id];
+                    } else {
+                        element.textContent = translations[currentLanguage][id];
+                    }
+                }
+            });
+            
+            // 保存語言偏好
+            localStorage.setItem('table-tennis-language', currentLanguage);
+        }
+        
+        // 切換頁面
+        function switchPage(pageId) {
+            // 更新當前頁面狀態
+            currentPage = pageId;
+            
+            // 更新頁面顯示
+            pages.forEach(page => {
+                page.classList.remove('active');
+                if (page.id === `page-${pageId}`) {
+                    page.classList.add('active');
+                    page.classList.add('page-transition');
+                    
+                    // 移除動畫類，以便下次使用
+                    setTimeout(() => {
+                        page.classList.remove('page-transition');
+                    }, 500);
+                }
+            });
+            
+            // 更新導航按鈕狀態
+            navButtons.forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.getAttribute('data-page') === pageId) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+        
+        // 事件監聽器設置
+        function setupEventListeners() {
+            // 語言切換按鈕
+            langZhBtn.addEventListener('click', () => {
+                currentLanguage = 'zh';
+                updateLanguageButtons();
+                applyLanguage();
+            });
+            
+            langEnBtn.addEventListener('click', () => {
+                currentLanguage = 'en';
+                updateLanguageButtons();
+                applyLanguage();
+            });
+            
+            // 導航按鈕
+            navButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const pageId = btn.getAttribute('data-page');
+                    switchPage(pageId);
+                });
+            });
+        }
+        
+        // 初始化函數
+        function init() {
+            initLanguage();
+            setupEventListeners();
+            
+            // 設置初始頁面
+            switchPage('announcement');
+        }
+        
+        // 頁面加載完成後初始化
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
